@@ -25,7 +25,7 @@ export function buildVan() {
   bumper.position.set(0, 0.44, 1.24); g.add(bumper);
 
   // 车头灯（常亮暖光）
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff0c0).multiplyScalar(2.0) });
   const lampGeo = new THREE.SphereGeometry(0.09, 8, 6);
   const l1 = new THREE.Mesh(lampGeo, lampMat); l1.position.set(-0.5, 0.72, 1.21); g.add(l1);
   const l2 = l1.clone(); l2.position.x = 0.5; g.add(l2);

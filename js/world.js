@@ -68,9 +68,10 @@ export function buildWorld(scene) {
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
       uniforms: {
-        cTop: { value: new THREE.Color(0x5b9be0) },
-        cMid: { value: new THREE.Color(0xf0c884) },
-        cBot: { value: new THREE.Color(0xe6d3a8) },
+        // ACES 预补偿：OutputPass 统一调色，天色需在线性空间预先增饱增亮，否则被洗灰
+        cTop: { value: new THREE.Color().setRGB(0.05, 0.13, 0.80, THREE.LinearSRGBColorSpace) },
+        cMid: { value: new THREE.Color().setRGB(1.85, 0.58, 0.07, THREE.LinearSRGBColorSpace) },
+        cBot: { value: new THREE.Color().setRGB(1.35, 0.72, 0.25, THREE.LinearSRGBColorSpace) },
       },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: [
@@ -296,7 +297,7 @@ export function buildWorld(scene) {
   door.position.set(0, 0.75, 2.42); house.add(door);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshLambertMaterial({ color: 0xd9a441 }));
   knob.position.set(0.3, 0.78, 2.52); house.add(knob);
-  const winMat = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+  const winMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd98a).multiplyScalar(2.2) });
   const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.1), winMat);
   w1.position.set(-1.35, 1.35, 1.95); w1.rotation.y = -0.6; house.add(w1);
   const w2 = w1.clone(); w2.position.set(1.35, 1.35, 1.95); w2.rotation.y = 0.6; house.add(w2);
@@ -315,7 +316,7 @@ export function buildWorld(scene) {
   // 集齐后的引导光柱
   const beacon = new THREE.Mesh(
     new THREE.CylinderGeometry(0.5, 0.62, 15, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd98a).multiplyScalar(2.5), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
   );
   beacon.position.set(doorPos.x, hy + 7.5, doorPos.z);
   beacon.visible = false;
@@ -347,6 +348,47 @@ export function buildWorld(scene) {
   pollen.frustumCulled = false;
   scene.add(pollen);
 
+  // ---- 丁达尔光柱（加色双层锥 + 上亮下淡顶点色，顺太阳方向，缓慢呼吸） ----
+  const shaftAxis = new THREE.Vector3(28, 26, -38).normalize();
+  const shaftQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), shaftAxis);
+  const shafts = [];
+  function fadeGeo(g) {
+    const pos = g.attributes.position;
+    const cols = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const k = 0.25 + 0.75 * ((pos.getY(i) + 8.5) / 17);
+      cols[i * 3] = k; cols[i * 3 + 1] = k; cols[i * 3 + 2] = k;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    return g;
+  }
+  const shaftOuterGeo = fadeGeo(new THREE.CylinderGeometry(0.6, 3.2, 17, 12, 1, true));
+  const shaftInnerGeo = fadeGeo(new THREE.CylinderGeometry(0.26, 1.9, 17, 12, 1, true));
+  guard = 0;
+  while (shafts.length < 10 && guard < 400) {
+    guard++;
+    const a = rnd() * Math.PI * 2;
+    const r = 10 + Math.sqrt(rnd()) * 48;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - HOUSE.x, z - HOUSE.z) < 7) continue;
+    const y = heightAt(x, z);
+    const outer = new THREE.Mesh(shaftOuterGeo, new THREE.MeshBasicMaterial({
+      color: 0xffd9a0, vertexColors: true, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    const inner = new THREE.Mesh(shaftInnerGeo, new THREE.MeshBasicMaterial({
+      color: 0xffe8c0, vertexColors: true, transparent: true, opacity: 0.19, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    const grp = new THREE.Group();
+    grp.add(outer, inner);
+    const jit = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.14, 0, (rnd() - 0.5) * 0.14));
+    grp.quaternion.copy(jit).multiply(shaftQ);
+    grp.position.set(x + shaftAxis.x * 7.5, y + shaftAxis.y * 7.5 - 1.2, z + shaftAxis.z * 7.5);
+    scene.add(grp);
+    shafts.push({ outer, inner, o: 0.13, i: 0.19, ph: rnd() * 6.28 });
+  }
+
   // ---- 几朵云（不吃雾，缓慢旋转） ----
   const clouds = new THREE.Group();
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff8ec, fog: false });
@@ -371,6 +413,11 @@ export function buildWorld(scene) {
       pollen.position.set(vanPos.x, Math.sin(t * 0.25) * 0.4, vanPos.z);
       pollen.rotation.y += dt * 0.012;
       clouds.rotation.y += dt * 0.002;
+      for (const s of shafts) {
+        const k = 0.75 + 0.25 * Math.sin(t * 0.6 + s.ph);
+        s.outer.material.opacity = s.o * k;
+        s.inner.material.opacity = s.i * k;
+      }
       if (beacon.visible) beacon.material.opacity = 0.22 + 0.12 * Math.sin(t * 3.2);
     },
   };
