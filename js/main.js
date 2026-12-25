@@ -3,6 +3,7 @@ import * as THREE from './three.module.js';
 import { buildWorld } from './world.js';
 import { buildVan } from './van.js';
 import { createGame } from './play.js';
+import { createAudio } from './audio.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -65,8 +66,10 @@ const van = buildVan();
 van.group.position.set(0, world.heightAt(0, 20), 20);
 scene.add(van.group);
 
-const game = createGame({ camera, scene, world, van, dom: renderer.domElement });
+const audio = createAudio();
+const game = createGame({ camera, scene, world, van, dom: renderer.domElement, audio });
 window.game = game;
+window.__audio = audio; // 测试钩子
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

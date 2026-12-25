@@ -24,9 +24,23 @@
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   }
   .chip.urgent { color: #ffb3a0; animation: pulse 0.9s infinite; }
-  #pauseBtn {
+  #pauseBtn, #muteBtn {
     pointer-events: auto; border: none; cursor: pointer;
-    font-size: 15px; line-height: 1; padding: 12px 16px; color: #f4efe4; min-width: 44px;
+    font-size: 15px; line-height: 1; padding: 12px 14px; color: #f4efe4; min-width: 44px;
+  }
+  .hudmid { display: flex; gap: 8px; }
+  .chip.pop { animation: chipPop 0.32s ease-out; }
+  @keyframes chipPop { 40% { transform: scale(1.22); } }
+  .float {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 64px); left: 50%;
+    transform: translateX(-50%); z-index: 6; pointer-events: none;
+    color: #ffd98a; font-size: 16px; font-weight: 700;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    animation: floatUp 0.95s ease-out forwards;
+  }
+  @keyframes floatUp {
+    from { opacity: 1; transform: translate(-50%, 0); }
+    to { opacity: 0; transform: translate(-50%, -38px); }
   }
   @keyframes pulse { 50% { opacity: 0.5; } }
   #hint {
@@ -58,11 +72,14 @@
 <body>
 <div id="app"></div>
 <div class="hud">
-  <div class="chip" id="timer">⏱ 120.0</div>
-  <button class="chip" id="pauseBtn" aria-label="暂停">⏸</button>
+  <div class="chip" id="timer">⏱ 60.0</div>
+  <div class="hudmid">
+    <button class="chip" id="pauseBtn" aria-label="暂停">⏸</button>
+    <button class="chip" id="muteBtn" aria-label="声音">🔊</button>
+  </div>
   <div class="chip" id="acorns">🌰 0 / 8</div>
 </div>
-<div id="hint">拖动屏幕转向 · 收集橡果后送到树屋</div>
+<div id="hint">拖动转向 · 每颗橡果 +8 秒 · 蘑菇和加速带有惊喜</div>
 <div id="overlay">
   <div class="card">
     <h1 id="ovTitle"></h1>
