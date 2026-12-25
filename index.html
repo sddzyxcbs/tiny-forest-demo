@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🌰 小橡果快递</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1420;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    font-family: -apple-system, "PingFang SC", sans-serif;
+  }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+  .hud {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px; right: 16px;
+    display: flex; justify-content: space-between; pointer-events: none; z-index: 5;
+  }
+  .chip {
+    background: rgba(20, 30, 24, 0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    color: #f4efe4; border-radius: 999px; padding: 7px 14px;
+    font-size: 15px; font-weight: 600; letter-spacing: 0.5px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  }
+  .chip.urgent { color: #ffb3a0; animation: pulse 0.9s infinite; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+  #hint {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 0; right: 0;
+    text-align: center; color: rgba(244, 239, 228, 0.8); font-size: 13px;
+    pointer-events: none; z-index: 5; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10;
+    background: rgba(10, 18, 14, 0.45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  }
+  #overlay .card {
+    background: rgba(28, 40, 32, 0.92); border: 1px solid rgba(244, 239, 228, 0.18);
+    border-radius: 22px; padding: 30px 34px; text-align: center; color: #f4efe4;
+    max-width: 78vw; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  }
+  #overlay h1 { margin: 0 0 10px; font-size: 24px; }
+  #overlay p { margin: 6px 0 18px; font-size: 15px; opacity: 0.85; line-height: 1.5; }
+  #overlay button {
+    pointer-events: auto; background: #e8b45a; color: #2a2113; border: none; border-radius: 999px;
+    padding: 12px 30px; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="hud">
+  <div class="chip" id="timer">⏱ 120.0</div>
+  <div class="chip" id="acorns">🌰 0 / 8</div>
+</div>
+<div id="hint">拖动屏幕转向 · 收集橡果后送到树屋</div>
+<div id="overlay">
+  <div class="card">
+    <h1 id="ovTitle"></h1>
+    <p id="ovText"></p>
+    <button id="ovBtn">再来一次</button>
+  </div>
+</div>
+<script>
+  setTimeout(function () {
+    if (!document.querySelector('canvas')) {
+      var h = document.getElementById('hint');
+      if (h) h.textContent = '加载失败：请检查 js/three.module.js 是否存在';
+    }
+  }, 5000);
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
