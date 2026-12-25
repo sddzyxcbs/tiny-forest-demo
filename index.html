@@ -24,6 +24,10 @@
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   }
   .chip.urgent { color: #ffb3a0; animation: pulse 0.9s infinite; }
+  #pauseBtn {
+    pointer-events: auto; border: none; cursor: pointer;
+    font-size: 15px; line-height: 1; padding: 12px 16px; color: #f4efe4; min-width: 44px;
+  }
   @keyframes pulse { 50% { opacity: 0.5; } }
   #hint {
     position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 0; right: 0;
@@ -45,12 +49,17 @@
     pointer-events: auto; background: #e8b45a; color: #2a2113; border: none; border-radius: 999px;
     padding: 12px 30px; font-size: 16px; font-weight: 700; cursor: pointer;
   }
+  #overlay button.ghost {
+    background: transparent; color: rgba(244, 239, 228, 0.9);
+    border: 1px solid rgba(244, 239, 228, 0.35); padding: 12px 22px; margin-left: 10px;
+  }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div class="hud">
   <div class="chip" id="timer">⏱ 120.0</div>
+  <button class="chip" id="pauseBtn" aria-label="暂停">⏸</button>
   <div class="chip" id="acorns">🌰 0 / 8</div>
 </div>
 <div id="hint">拖动屏幕转向 · 收集橡果后送到树屋</div>
@@ -59,6 +68,7 @@
     <h1 id="ovTitle"></h1>
     <p id="ovText"></p>
     <button id="ovBtn">再来一次</button>
+    <button id="ovBtn2" class="ghost" style="display:none">重新开始</button>
   </div>
 </div>
 <script>

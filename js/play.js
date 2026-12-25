@@ -11,6 +11,7 @@ export function createGame({ camera, scene, world, van, dom }) {
   let collected = 0;
   let phase = 'play';
   let started = false; // 首次输入才发动（避免自动开进边界墙）
+  let paused = false;
   const TOTAL = world.acornSpots.length;
   const TIME_LIMIT = 120;
   const autotest = location.search.includes('autotest'); // 测试用：URL 带 ?autotest 时自动驾驶
@@ -22,7 +23,11 @@ export function createGame({ camera, scene, world, van, dom }) {
   const ovTitle = document.getElementById('ovTitle');
   const ovText = document.getElementById('ovText');
   const ovBtn = document.getElementById('ovBtn');
-  ovBtn.addEventListener('click', () => location.reload());
+  const ovBtn2 = document.getElementById('ovBtn2');
+  const pauseBtn = document.getElementById('pauseBtn');
+  ovBtn.addEventListener('click', () => { if (paused) setPaused(false); else location.reload(); });
+  ovBtn2.addEventListener('click', () => location.reload());
+  pauseBtn.addEventListener('click', () => { setPaused(true); pauseBtn.blur(); });
   acornEl.textContent = '🌰 0 / ' + TOTAL;
   timerEl.textContent = '⏱ ' + TIME_LIMIT.toFixed(1);
 
@@ -94,8 +99,37 @@ export function createGame({ camera, scene, world, van, dom }) {
     hintEl.style.display = 'none';
   }
 
-  function update(dt, t) {
+  // ---- 暂停：按钮 / 键盘 / 切后台自动暂停 ----
+  function setPaused(p) {
     if (phase !== 'play') return;
+    paused = p;
+    if (p) {
+      ovTitle.textContent = '⏸ 暂停';
+      ovText.textContent = '喝口水，看看风景～计时已停';
+      ovBtn.textContent = '▶ 继续';
+      ovBtn2.style.display = '';
+      ovEl.style.display = 'flex';
+      hintEl.style.display = 'none';
+    } else {
+      ovEl.style.display = 'none';
+      ovBtn2.style.display = 'none';
+      ovBtn.textContent = '再来一次';
+      hintEl.style.display = '';
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && phase === 'play' && !paused && started) setPaused(true);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'BUTTON') return; // 焦点在按钮上时避免双触发
+    if (e.key === ' ' || e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      setPaused(!paused);
+    }
+  });
+
+  function update(dt, t) {
+    if (phase !== 'play' || paused) return;
 
     if (autotest) {
       started = true;
@@ -191,6 +225,6 @@ export function createGame({ camera, scene, world, van, dom }) {
 
   return {
     update,
-    get state() { return { phase, collected, TOTAL, timeLeft, heading, x: pos.x, z: pos.z }; },
+    get state() { return { phase, collected, TOTAL, timeLeft, heading, x: pos.x, z: pos.z, paused }; },
   };
 }
